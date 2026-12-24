@@ -3,31 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UPI Payment Link Generator & Secure Checkout</title>
+    <title>UPI Payment Link Generator & Admin Panel</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Client-side QR Code Generator (qrcodejs) -->
+    <!-- Client-side QR Code Generator (qrcode.js) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        upi: {
-                            purple: '#5f259f',
-                            violet: '#6d28d9',
-                            dark: '#4a1c7c',
-                            light: '#f3eefb',
-                            border: '#e5dcf5',
-                            bg: '#f4f2f8',
-                        }
+                        sans: ['Inter', 'sans-serif'],
                     }
                 }
             }
@@ -35,953 +25,864 @@
     </script>
     <style>
         body {
-            font-family: 'Inter', system-ui, sans-serif;
-            background-color: #f4f2f8;
-            -webkit-tap-highlight-color: transparent;
+            font-family: 'Inter', sans-serif;
         }
-        .upi-header-gradient {
-            background: linear-gradient(135deg, #5f259f 0%, #6d28d9 100%);
+        /* Smooth fade transition */
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
         }
-        /* Ensure qrcodejs canvas/img fits neatly inside its container */
-        #live-qr-box canvas,
-        #live-qr-box img,
-        #modal-qr-box canvas,
-        #modal-qr-box img {
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Ensure QR canvas scales nicely */
+        #admin-qr-container canvas, #admin-qr-container img,
+        #checkout-qr-container canvas, #checkout-qr-container img {
             margin: 0 auto;
-            border-radius: 0.75rem;
-            display: block;
-            max-width: 100%;
-            height: auto;
+            border-radius: 12px;
         }
-        /* Subtle custom scrollbar */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     </style>
 </head>
-<body class="min-h-screen text-gray-800 flex flex-col items-center justify-start sm:py-6 sm:px-4">
+<body class="min-h-screen antialiased text-slate-800">
 
-    <!-- Toast Notification (No alert() used anywhere) -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-gray-900 text-white text-sm font-medium px-5 py-3 rounded-full shadow-xl flex items-center gap-2 transition-all duration-300">
-        <i class="fa-solid fa-circle-check text-green-400"></i>
-        <span id="toast-message">Copied to clipboard!</span>
-    </div>
+    <!-- ==========================================
+         1. ADMIN LOGIN VIEW (Default View)
+         ========================================== -->
+    <div id="login-view" class="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 fade-in">
+            <!-- Rupee Icon Badge -->
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-teal-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/30 mb-6">
+                <i class="fa-solid fa-indian-rupee-sign text-xl"></i>
+            </div>
 
-    <!-- ========================================== -->
-    <!-- 1. MERCHANT PORTAL (LINK GENERATOR)        -->
-    <!-- ========================================== -->
-    <div id="merchant-view" class="w-full max-w-5xl space-y-6">
-        <!-- Top Brand Bar -->
-        <div class="upi-header-gradient text-white p-5 sm:p-7 sm:rounded-3xl shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center gap-3.5">
-                <div class="brand-logo-slot w-12 h-12 rounded-2xl bg-white overflow-hidden shadow-md border border-white/30 flex-shrink-0 p-0.5 flex items-center justify-center">
-                    <!-- High-Precision Vector SVG Logo -->
-                    <svg class="brand-logo-svg w-full h-full" viewBox="0 0 100 100" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Brand Logo">
-                        <rect width="100" height="100" rx="20" fill="#FFFFFF"/>
-                        <circle cx="15" cy="34" r="3.6" fill="#23252B"/>
-                        <circle cx="24" cy="27" r="3.6" fill="#23252B"/>
-                        <path d="M 21 41 C 21 38, 25 36, 29 38 C 33 40, 35 42, 37 40 C 41 24, 54 14, 67 16 C 79 18, 84 30, 80 42 C 91 46, 94 60, 87 70 C 79 81, 63 83, 52 76 C 48 83, 40 87, 34 83 C 24 76, 17 59, 21 41 Z" fill="#23252B"/>
-                        <path d="M 48 40 C 51 35, 58 37, 57 44 L 54 53 L 65 55 C 71 56, 71 64, 64 65 L 46 62 C 41 61, 40 56, 43 51 Z" fill="#FFD428"/>
-                    </svg>
-                    <img class="brand-logo-img hidden w-full h-full object-contain p-0.5" alt="Custom Logo" />
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Admin Login</h1>
+            <p class="text-sm text-slate-500 mt-1.5 leading-relaxed">
+                Manage QR codes, UPI ID, customer amounts, and payment links.
+            </p>
+
+            <!-- Error Banner -->
+            <div id="login-error" class="hidden mt-5 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl font-medium flex items-center gap-2">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>Invalid username or password.</span>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="mt-6 space-y-4">
+                <div>
+                    <label for="login-username" class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
+                    <input type="text" id="login-username" required autocomplete="username" placeholder="Enter username"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition text-sm">
                 </div>
                 <div>
-                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">UPI Link Studio</h1>
-                    <p class="text-xs sm:text-sm text-purple-200">Live Auto-QR Generator & Shareable Checkout Pages</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/15 px-3.5 py-2 rounded-full border border-white/20">
-                    <i class="fa-solid fa-bolt text-yellow-300"></i> Live Auto-QR
-                </span>
-                <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/15 px-3.5 py-2 rounded-full border border-white/20">
-                    <i class="fa-solid fa-shield-halved text-green-300"></i> 100% Client-Side
-                </span>
-            </div>
-        </div>
-
-        <!-- Two-Column Responsive Layout -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start px-3 sm:px-0 pb-8">
-
-            <!-- LEFT COLUMN: Merchant Form -->
-            <form id="link-form" class="lg:col-span-7 bg-white rounded-3xl shadow-lg border border-upi-border/60 p-5 sm:p-7 space-y-6">
-                <!-- Business & UPI -->
-                <div class="space-y-4">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-2">
-                        <i class="fa-solid fa-store text-upi-purple"></i> Merchant & UPI Details
-                    </h2>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="merchantName" class="block text-sm font-medium text-gray-700 mb-1.5">Business / Payee Name <span class="text-red-500">*</span></label>
-                            <input type="text" id="merchantName" required placeholder="e.g., KreditBee or Shop Name" value="KreditBee"
-                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-upi-purple focus:ring-2 focus:ring-upi-purple/20 outline-none transition text-sm">
-                        </div>
-                        <div>
-                            <label for="upiId" class="block text-sm font-medium text-gray-700 mb-1.5">UPI ID (VPA) <span class="text-red-500">*</span></label>
-                            <input type="text" id="upiId" required placeholder="e.g., merchant@ybl" value="merchant@ybl"
-                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-upi-purple focus:ring-2 focus:ring-upi-purple/20 outline-none transition text-sm font-mono">
-                        </div>
+                    <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                    <div class="relative">
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter password"
+                            class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none transition text-sm pr-11">
+                        <button type="button" id="toggle-login-pwd" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                            <i class="fa-regular fa-eye text-sm"></i>
+                        </button>
                     </div>
                 </div>
 
-                <hr class="border-gray-100">
-
-                <!-- Payment Details -->
-                <div class="space-y-4">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-2">
-                        <i class="fa-solid fa-indian-rupee-sign text-upi-purple"></i> Payment Information
-                    </h2>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label for="amount" class="block text-sm font-medium text-gray-700 mb-1.5">Amount (₹) <span class="text-red-500">*</span></label>
-                            <div class="relative">
-                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-semibold">₹</span>
-                                <input type="number" id="amount" required min="0" step="0.01" placeholder="0.00" value="2500"
-                                    class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-gray-200 focus:border-upi-purple focus:ring-2 focus:ring-upi-purple/20 outline-none transition text-sm font-bold text-gray-900">
-                            </div>
-                        </div>
-                        <div>
-                            <label for="discount" class="block text-sm font-medium text-gray-700 mb-1.5">Discount (₹, Optional)</label>
-                            <div class="relative">
-                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 font-semibold">₹</span>
-                                <input type="number" id="discount" min="0" step="0.01" placeholder="0" value="0"
-                                    class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-gray-200 focus:border-upi-purple focus:ring-2 focus:ring-upi-purple/20 outline-none transition text-sm">
-                            </div>
-                        </div>
-                        <div>
-                            <label for="customerName" class="block text-sm font-medium text-gray-700 mb-1.5">Customer Name <span class="text-red-500">*</span></label>
-                            <input type="text" id="customerName" required placeholder="e.g., Rahul Verma" value="Rahul Verma"
-                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-upi-purple focus:ring-2 focus:ring-upi-purple/20 outline-none transition text-sm">
-                        </div>
-                        <div>
-                            <label for="paymentDate" class="block text-sm font-medium text-gray-700 mb-1.5">Date</label>
-                            <input type="date" id="paymentDate"
-                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-upi-purple focus:ring-2 focus:ring-upi-purple/20 outline-none transition text-sm">
-                        </div>
-                        <div class="sm:col-span-2">
-                            <label for="reason" class="block text-sm font-medium text-gray-700 mb-1.5">Payment Reason / Note</label>
-                            <input type="text" id="reason" placeholder="e.g., Order #1024 or Loan EMI" value="Order #1024"
-                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-upi-purple focus:ring-2 focus:ring-upi-purple/20 outline-none transition text-sm">
-                        </div>
-                        <div class="sm:col-span-2 pt-1">
-                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Custom Brand Logo (Optional PNG/JPG)</label>
-                            <div class="flex flex-wrap items-center gap-3 p-3 rounded-2xl bg-upi-bg/70 border border-dashed border-upi-border">
-                                <div class="brand-logo-slot w-12 h-12 rounded-xl bg-white border border-gray-200 shadow-sm overflow-hidden flex-shrink-0 p-0.5 flex items-center justify-center">
-                                    <svg class="brand-logo-svg w-full h-full" viewBox="0 0 100 100" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Preview">
-                                        <rect width="100" height="100" rx="20" fill="#FFFFFF"/>
-                                        <circle cx="15" cy="34" r="3.6" fill="#23252B"/>
-                                        <circle cx="24" cy="27" r="3.6" fill="#23252B"/>
-                                        <path d="M 21 41 C 21 38, 25 36, 29 38 C 33 40, 35 42, 37 40 C 41 24, 54 14, 67 16 C 79 18, 84 30, 80 42 C 91 46, 94 60, 87 70 C 79 81, 63 83, 52 76 C 48 83, 40 87, 34 83 C 24 76, 17 59, 21 41 Z" fill="#23252B"/>
-                                        <path d="M 48 40 C 51 35, 58 37, 57 44 L 54 53 L 65 55 C 71 56, 71 64, 64 65 L 46 62 C 41 61, 40 56, 43 51 Z" fill="#FFD428"/>
-                                    </svg>
-                                    <img class="brand-logo-img hidden w-full h-full object-contain p-0.5" alt="Custom Logo Preview" />
-                                </div>
-                                <div class="flex-1 min-w-[160px] flex flex-wrap items-center gap-2">
-                                    <label for="logoUpload" class="cursor-pointer inline-flex items-center gap-1.5 bg-white hover:bg-upi-light text-upi-purple border border-upi-border font-semibold text-xs px-3.5 py-2 rounded-xl shadow-sm transition">
-                                        <i class="fa-solid fa-upload"></i> Upload Logo
-                                    </label>
-                                    <input type="file" id="logoUpload" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden">
-                                    <button type="button" id="resetLogoBtn" class="hidden inline-flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs px-3 py-2 rounded-xl transition">
-                                        <i class="fa-solid fa-rotate-left"></i> Reset to Default
-                                    </button>
-                                </div>
-                                <p class="w-full text-[11px] text-gray-500">Upload your exact PNG/JPG for a pixel-perfect match, or leave blank to use the sharp default logo.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <hr class="border-gray-100">
-
-                <!-- Optional Bank Transfer Details (Collapsible) -->
-                <div class="space-y-3">
-                    <button type="button" id="toggle-bank-btn" class="w-full flex items-center justify-between text-left py-1 group">
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-400 group-hover:text-upi-purple transition flex items-center gap-2">
-                            <i class="fa-solid fa-building-columns text-upi-purple"></i> Bank Transfer Details (Optional)
-                        </span>
-                        <i id="bank-chevron" class="fa-solid fa-chevron-down text-gray-400 text-xs transition-transform"></i>
-                    </button>
-                    <div id="bank-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                        <div>
-                            <label for="holderName" class="block text-xs font-medium text-gray-600 mb-1">Account Holder Name</label>
-                            <input type="text" id="holderName" placeholder="e.g., KreditBee Finance Pvt Ltd"
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-upi-purple focus:ring-2 focus:ring-upi-purple/20 outline-none text-sm">
-                        </div>
-                        <div>
-                            <label for="bankName" class="block text-xs font-medium text-gray-600 mb-1">Bank Name</label>
-                            <input type="text" id="bankName" placeholder="e.g., HDFC Bank"
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-upi-purple focus:ring-2 focus:ring-upi-purple/20 outline-none text-sm">
-                        </div>
-                        <div>
-                            <label for="accountNo" class="block text-xs font-medium text-gray-600 mb-1">Account Number</label>
-                            <input type="text" id="accountNo" placeholder="e.g., 50200012345678"
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-upi-purple focus:ring-2 focus:ring-upi-purple/20 outline-none text-sm font-mono">
-                        </div>
-                        <div>
-                            <label for="ifsc" class="block text-xs font-medium text-gray-600 mb-1">IFSC Code</label>
-                            <input type="text" id="ifsc" placeholder="e.g., HDFC0001234"
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-upi-purple focus:ring-2 focus:ring-upi-purple/20 outline-none text-sm uppercase font-mono">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Primary Action: Generate Link -->
                 <button type="submit"
-                    class="w-full upi-header-gradient hover:opacity-95 active:scale-[0.99] text-white font-semibold py-3.5 rounded-2xl shadow-lg shadow-purple-200 transition flex items-center justify-center gap-2 text-base">
-                    <i class="fa-solid fa-link"></i> Generate Shareable Link
+                    class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold py-3.5 rounded-xl shadow-lg shadow-blue-600/25 transition text-sm mt-2">
+                    Sign In
                 </button>
             </form>
 
-            <!-- RIGHT COLUMN: Live Auto-QR Preview & Generated Link -->
-            <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-6">
-
-                <!-- Live Auto-QR Card -->
-                <div class="bg-white rounded-3xl shadow-lg border border-upi-border/60 p-5 sm:p-6 text-center space-y-4">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> Live Auto-QR Preview
-                        </span>
-                        <span class="text-[11px] font-semibold text-upi-purple bg-upi-light px-2.5 py-1 rounded-full">
-                            Auto-Updated
-                        </span>
-                    </div>
-
-                    <!-- QR Display Area -->
-                    <div class="bg-upi-bg rounded-2xl p-5 border border-upi-border flex flex-col items-center justify-center min-h-[220px]">
-                        <!-- Valid QR Container -->
-                        <div id="live-qr-wrapper" class="flex flex-col items-center">
-                            <div id="live-qr-box" class="bg-white p-3 rounded-2xl shadow-sm border border-gray-100"></div>
-                            <p class="mt-3 text-xl font-extrabold text-gray-900" id="live-payable-amount">₹2,500</p>
-                            <p class="text-xs font-mono text-upi-purple bg-upi-light px-3 py-1 rounded-full mt-1 border border-upi-border" id="live-upi-badge">merchant@ybl</p>
-                        </div>
-
-                        <!-- Placeholder State (shown when UPI ID is invalid) -->
-                        <div id="live-qr-placeholder" class="hidden flex flex-col items-center justify-center py-6 px-4 text-center space-y-2.5">
-                            <div class="w-16 h-16 rounded-2xl bg-white border-2 border-dashed border-upi-border flex items-center justify-center text-upi-purple/60">
-                                <i class="fa-solid fa-qrcode text-3xl"></i>
-                            </div>
-                            <p class="text-sm font-semibold text-gray-700">Enter a valid UPI ID</p>
-                            <p class="text-xs text-gray-500">Type a UPI ID containing <span class="font-mono font-bold text-upi-purple">@</span> (e.g., <span class="font-mono">name@upi</span>) to generate your live QR code.</p>
-                        </div>
-                    </div>
-
-                    <!-- Actions: Download QR & Copy UPI String -->
-                    <div class="grid grid-cols-2 gap-3">
-                        <button type="button" id="download-live-qr-btn"
-                            class="bg-upi-light hover:bg-upi-border text-upi-purple font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition">
-                            <i class="fa-solid fa-download"></i> Download QR
-                        </button>
-                        <button type="button" id="quick-preview-btn"
-                            class="bg-gray-900 hover:bg-gray-800 text-white font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 transition">
-                            <i class="fa-solid fa-mobile-screen-button"></i> Checkout View
-                        </button>
-                    </div>
-
-                    <!-- Live UPI String Preview -->
-                    <div class="text-left pt-1">
-                        <button type="button" id="toggle-uri-btn" class="w-full flex items-center justify-between text-[11px] font-semibold text-gray-400 hover:text-gray-600 transition">
-                            <span>View UPI Deep Link String</span>
-                            <i id="uri-chevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
-                        </button>
-                        <div id="uri-preview-container" class="hidden mt-2">
-                            <p id="live-upi-uri" class="text-[11px] font-mono text-gray-600 bg-gray-50 p-2.5 rounded-xl border border-gray-200 break-all leading-relaxed"></p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Generated Shareable Link Card -->
-                <div id="output-section" class="hidden bg-white rounded-3xl shadow-lg border-2 border-upi-purple/25 p-5 sm:p-6 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-sm font-bold text-upi-dark flex items-center gap-2">
-                            <i class="fa-solid fa-circle-check text-green-600"></i> Shareable Link Ready!
-                        </h3>
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-green-700 bg-green-50 px-2.5 py-1 rounded-full border border-green-200">Active</span>
-                    </div>
-
-                    <input type="text" id="generated-url" readonly
-                        class="w-full bg-upi-bg border border-upi-border rounded-xl px-3.5 py-2.5 text-xs text-gray-700 font-mono outline-none">
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <button type="button" id="copy-link-btn"
-                            class="bg-white hover:bg-gray-50 border border-gray-200 text-gray-800 font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-sm">
-                            <i class="fa-regular fa-copy text-upi-purple"></i> Copy Link
-                        </button>
-                        <button type="button" id="whatsapp-btn"
-                            class="bg-[#25D366] hover:bg-[#1fb858] text-white font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-sm">
-                            <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp
-                        </button>
-                        <button type="button" id="preview-btn"
-                            class="bg-upi-purple hover:bg-upi-dark text-white font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-sm">
-                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Open
-                        </button>
-                    </div>
-                </div>
+            <!-- First-Time Default Credentials Info Box -->
+            <div class="mt-6 bg-amber-50 border border-amber-200/80 rounded-xl p-3.5 text-xs text-amber-800 leading-relaxed">
+                <i class="fa-solid fa-circle-info mr-1 text-amber-600"></i>
+                First-time default login: <strong class="font-bold">admin</strong> / <strong class="font-bold">admin123</strong>. Please change it in Settings after login.
             </div>
         </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- 2. CUSTOMER CHECKOUT VIEW (MOBILE-FIRST)   -->
-    <!-- ========================================== -->
-    <div id="checkout-view" class="hidden w-full max-w-[430px] min-h-screen sm:min-h-[760px] bg-upi-bg sm:rounded-[32px] shadow-2xl overflow-hidden flex flex-col relative sm:border sm:border-upi-border/80">
-        <!-- Top Purple Header -->
-        <div class="upi-header-gradient text-white px-5 py-4 flex items-center justify-between shadow-md">
-            <div class="flex items-center gap-3">
-                <div class="brand-logo-slot w-10 h-10 rounded-xl bg-white overflow-hidden shadow-sm border border-white/30 flex-shrink-0 p-0.5 flex items-center justify-center">
-                    <!-- High-Precision Vector SVG Logo -->
-                    <svg class="brand-logo-svg w-full h-full" viewBox="0 0 100 100" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Brand Logo">
-                        <rect width="100" height="100" rx="20" fill="#FFFFFF"/>
-                        <circle cx="15" cy="34" r="3.6" fill="#23252B"/>
-                        <circle cx="24" cy="27" r="3.6" fill="#23252B"/>
-                        <path d="M 21 41 C 21 38, 25 36, 29 38 C 33 40, 35 42, 37 40 C 41 24, 54 14, 67 16 C 79 18, 84 30, 80 42 C 91 46, 94 60, 87 70 C 79 81, 63 83, 52 76 C 48 83, 40 87, 34 83 C 24 76, 17 59, 21 41 Z" fill="#23252B"/>
-                        <path d="M 48 40 C 51 35, 58 37, 57 44 L 54 53 L 65 55 C 71 56, 71 64, 64 65 L 46 62 C 41 61, 40 56, 43 51 Z" fill="#FFD428"/>
-                    </svg>
-                    <img class="brand-logo-img hidden w-full h-full object-contain p-0.5" alt="Custom Logo" />
-                </div>
-                <div>
-                    <h1 class="text-base font-bold leading-tight">Secure Checkout</h1>
-                    <p class="text-[11px] text-purple-200 font-medium tracking-wide">UPI • Verified • Fast</p>
-                </div>
-            </div>
-            <button id="checkout-back-btn" title="Back to Portal"
-                class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition">
-                <i class="fa-solid fa-chevron-left text-sm"></i>
-            </button>
-        </div>
-
-        <!-- Scrollable Checkout Content -->
-        <div class="flex-1 p-4 space-y-4 overflow-y-auto">
-            <!-- Merchant Info Card -->
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div id="c-merchant-avatar" class="brand-logo-slot w-11 h-11 rounded-xl bg-white overflow-hidden shadow-sm flex-shrink-0 border border-gray-200 p-0.5 flex items-center justify-center">
-                        <!-- High-Precision Vector SVG Logo -->
-                        <svg class="brand-logo-svg w-full h-full" viewBox="0 0 100 100" shape-rendering="geometricPrecision" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Merchant Logo">
-                            <rect width="100" height="100" rx="20" fill="#FFFFFF"/>
-                            <circle cx="15" cy="34" r="3.6" fill="#23252B"/>
-                            <circle cx="24" cy="27" r="3.6" fill="#23252B"/>
-                            <path d="M 21 41 C 21 38, 25 36, 29 38 C 33 40, 35 42, 37 40 C 41 24, 54 14, 67 16 C 79 18, 84 30, 80 42 C 91 46, 94 60, 87 70 C 79 81, 63 83, 52 76 C 48 83, 40 87, 34 83 C 24 76, 17 59, 21 41 Z" fill="#23252B"/>
-                            <path d="M 48 40 C 51 35, 58 37, 57 44 L 54 53 L 65 55 C 71 56, 71 64, 64 65 L 46 62 C 41 61, 40 56, 43 51 Z" fill="#FFD428"/>
+    <!-- ==========================================
+         2. ADMIN DASHBOARD PANEL (After Login)
+         ========================================== -->
+    <div id="admin-view" class="hidden min-h-screen bg-slate-100 flex flex-col">
+        <!-- Top Header -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <!-- Custom Brand Logo -->
+                    <div class="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center shadow-sm">
+                        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none">
+                            <path d="M6 5C6 4.44772 6.44772 4 7 4H12.5C15.5376 4 18 6.46243 18 9.5C18 11.1 17.3 12.5 16.2 13.5C17.6 14.3 18.5 15.8 18.5 17.5C18.5 20.5376 16.0376 23 13 23H7C6.44772 23 6 22.5523 6 22V5Z" fill="#1e293b"/>
+                            <path d="M9 9L13 12L9 15" stroke="#facc15" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
-                        <img class="brand-logo-img hidden w-full h-full object-contain p-0.5" alt="Merchant Custom Logo" />
                     </div>
-                    <div class="min-w-0">
-                        <h2 id="c-merchant-name" class="text-base font-bold text-gray-900 truncate">KreditBee</h2>
-                        <p id="c-reason" class="text-xs text-gray-500 truncate">Order #1024</p>
-                    </div>
-                </div>
-                <span class="text-[11px] font-bold text-green-700 bg-green-50 border border-green-200 px-2.5 py-1 rounded-full flex-shrink-0 flex items-center gap-1">
-                    <i class="fa-solid fa-circle-check text-[10px]"></i> Verified
-                </span>
-            </div>
-
-            <!-- UPI APPS Card -->
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
-                <div class="flex items-center justify-between px-1">
-                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-400">UPI Apps</h3>
-                    <span id="c-upi-display" class="text-[11px] text-gray-500 font-mono">merchant@ybl</span>
-                </div>
-
-                <!-- PhonePe -->
-                <a id="pay-phonepe" href="#"
-                    class="flex items-center justify-between p-3.5 rounded-2xl border border-gray-100 hover:border-upi-purple/40 hover:bg-upi-light/40 transition active:scale-[0.99] group">
-                    <div class="flex items-center gap-3.5">
-                        <div class="w-10 h-10 rounded-full bg-[#5f259f] text-white flex items-center justify-center font-bold text-lg shadow-sm">
-                            पे
-                        </div>
-                        <div>
-                            <p class="text-sm font-bold text-gray-900">PhonePe</p>
-                            <p class="text-xs text-gray-500">Recommended • Fastest</p>
-                        </div>
-                    </div>
-                    <div class="w-8 h-8 rounded-full bg-gray-100 group-hover:bg-upi-purple group-hover:text-white flex items-center justify-center text-gray-400 transition">
-                        <i class="fa-solid fa-chevron-right text-xs"></i>
-                    </div>
-                </a>
-
-                <!-- Paytm -->
-                <a id="pay-paytm" href="#"
-                    class="flex items-center justify-between p-3.5 rounded-2xl border border-gray-100 hover:border-sky-300 hover:bg-sky-50/40 transition active:scale-[0.99] group">
-                    <div class="flex items-center gap-3.5">
-                        <div class="w-10 h-10 rounded-full bg-[#e8f6fd] text-[#002970] flex items-center justify-center font-extrabold text-[11px] tracking-tighter border border-sky-100 shadow-sm">
-                            Pay<span class="text-[#00baf2]">tm</span>
-                        </div>
-                        <div>
-                            <p class="text-sm font-bold text-gray-900">Paytm</p>
-                            <p class="text-xs text-gray-500">One tap pay</p>
-                        </div>
-                    </div>
-                    <div class="w-8 h-8 rounded-full bg-gray-100 group-hover:bg-[#00baf2] group-hover:text-white flex items-center justify-center text-gray-400 transition">
-                        <i class="fa-solid fa-chevron-right text-xs"></i>
-                    </div>
-                </a>
-
-                <!-- Google Pay -->
-                <a id="pay-gpay" href="#"
-                    class="flex items-center justify-between p-3.5 rounded-2xl border border-gray-100 hover:border-blue-300 hover:bg-blue-50/40 transition active:scale-[0.99] group">
-                    <div class="flex items-center gap-3.5">
-                        <div class="w-10 h-10 rounded-full bg-white text-blue-600 flex items-center justify-center border border-gray-200 shadow-sm">
-                            <i class="fa-brands fa-google-pay text-2xl"></i>
-                        </div>
-                        <div>
-                            <p class="text-sm font-bold text-gray-900">Google Pay</p>
-                            <p class="text-xs text-gray-500">Fast & secure</p>
-                        </div>
-                    </div>
-                    <div class="w-8 h-8 rounded-full bg-gray-100 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center text-gray-400 transition">
-                        <i class="fa-solid fa-chevron-right text-xs"></i>
-                    </div>
-                </a>
-
-                <!-- QR Code Button -->
-                <button type="button" id="open-qr-modal-btn"
-                    class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-100 hover:border-upi-purple/40 hover:bg-upi-light/40 transition active:scale-[0.99] group text-left">
-                    <div class="flex items-center gap-3.5">
-                        <div class="w-10 h-10 rounded-full bg-gray-100 text-gray-800 flex items-center justify-center border border-gray-200 shadow-sm">
-                            <i class="fa-solid fa-qrcode text-lg"></i>
-                        </div>
-                        <div>
-                            <p class="text-sm font-bold text-gray-900">QR Code</p>
-                            <p class="text-xs text-gray-500">Scan in any UPI app</p>
-                        </div>
-                    </div>
-                    <div class="w-8 h-8 rounded-full bg-gray-100 group-hover:bg-upi-purple group-hover:text-white flex items-center justify-center text-gray-400 transition">
-                        <i class="fa-solid fa-chevron-right text-xs"></i>
-                    </div>
-                </button>
-            </div>
-
-            <!-- Optional Bank Transfer Card -->
-            <div id="c-bank-card" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-                <button type="button" id="c-toggle-bank" class="w-full flex items-center justify-between text-left">
-                    <div class="flex items-center gap-2.5">
-                        <i class="fa-solid fa-building-columns text-upi-purple text-sm"></i>
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-600">Bank Transfer / NEFT / IMPS</span>
-                    </div>
-                    <i id="c-bank-chevron" class="fa-solid fa-chevron-down text-gray-400 text-xs transition-transform"></i>
-                </button>
-                <div id="c-bank-details" class="hidden mt-3 pt-3 border-t border-gray-100 space-y-2.5 text-sm">
-                    <div class="flex items-center justify-between" id="c-holder-row">
-                        <span class="text-gray-500 text-xs">Account Holder</span>
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold text-gray-800 text-right" id="c-holder-name">-</span>
-                            <button type="button" id="copy-holder-btn" class="text-upi-purple hover:text-upi-dark text-xs p-1" title="Copy Holder Name">
-                                <i class="fa-regular fa-copy"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="flex items-center justify-between" id="c-bank-row">
-                        <span class="text-gray-500 text-xs">Bank Name</span>
-                        <span class="font-semibold text-gray-800" id="c-bank-name">-</span>
-                    </div>
-                    <div class="flex items-center justify-between" id="c-acc-row">
-                        <span class="text-gray-500 text-xs">Account No.</span>
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold font-mono text-gray-800" id="c-account-no">-</span>
-                            <button type="button" id="copy-acc-btn" class="text-upi-purple hover:text-upi-dark text-xs p-1" title="Copy Account Number">
-                                <i class="fa-regular fa-copy"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="flex items-center justify-between" id="c-ifsc-row">
-                        <span class="text-gray-500 text-xs">IFSC Code</span>
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold font-mono text-gray-800" id="c-ifsc">-</span>
-                            <button type="button" id="copy-ifsc-btn" class="text-upi-purple hover:text-upi-dark text-xs p-1" title="Copy IFSC">
-                                <i class="fa-regular fa-copy"></i>
-                            </button>
-                        </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900 leading-tight">UPI Admin Panel</h2>
+                        <p class="text-[11px] text-slate-500 hidden sm:block">Payment Link Studio & QR Generator</p>
                     </div>
                 </div>
-            </div>
 
-            <!-- PAYMENT SUMMARY Card -->
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 space-y-3.5">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Payment Summary</h3>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-upi-purple bg-upi-light px-2.5 py-1 rounded-full border border-upi-border">
-                        Verified
+                <div class="flex items-center gap-2">
+                    <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full border border-emerald-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        Admin Active
                     </span>
+                    <button type="button" id="logout-btn" class="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl transition border border-transparent hover:border-red-100">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 flex gap-1 sm:gap-2 overflow-x-auto pb-2.5">
+                <button type="button" data-tab="create" class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-blue-600 text-white shadow-sm">
+                    <i class="fa-solid fa-plus-circle mr-1.5"></i>Create Payment Link
+                </button>
+                <button type="button" data-tab="saved" class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition text-slate-600 hover:bg-slate-100">
+                    <i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Saved Links (<span id="saved-count">0</span>)
+                </button>
+                <button type="button" data-tab="settings" class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition text-slate-600 hover:bg-slate-100">
+                    <i class="fa-solid fa-gear mr-1.5"></i>Settings
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Main Content -->
+        <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+            <!-- TAB 1: CREATE PAYMENT LINK -->
+            <section id="tab-create" class="grid grid-cols-1 lg:grid-cols-12 gap-6 fade-in">
+                <!-- Left Column: Form Inputs -->
+                <div class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-5">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Payment & Merchant Details</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Fill in the details below. The QR code updates automatically.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="m-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Business / Payee Name *</label>
+                            <input type="text" id="m-name" value="KreditBee" placeholder="e.g. KreditBee"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label for="m-upi" class="block text-xs font-semibold text-slate-700 mb-1.5">UPI ID (VPA) *</label>
+                            <input type="text" id="m-upi" value="merchant@ybl" placeholder="name@upi"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-sm font-mono">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="m-amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Amount (₹) *</label>
+                            <input type="number" id="m-amount" value="2500" min="1" step="0.01" placeholder="0.00"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-sm font-semibold">
+                        </div>
+                        <div>
+                            <label for="m-discount" class="block text-xs font-semibold text-slate-700 mb-1.5">Discount (₹, Optional)</label>
+                            <input type="number" id="m-discount" value="0" min="0" step="0.01" placeholder="0"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="m-customer" class="block text-xs font-semibold text-slate-700 mb-1.5">Customer Name *</label>
+                            <input type="text" id="m-customer" value="Rahul Verma" placeholder="e.g. Rahul Verma"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label for="m-date" class="block text-xs font-semibold text-slate-700 mb-1.5">Date</label>
+                            <input type="date" id="m-date"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="m-reason" class="block text-xs font-semibold text-slate-700 mb-1.5">Payment Reason / Note</label>
+                        <input type="text" id="m-reason" value="Order #1024" placeholder="e.g. Loan Repayment / Order #1024"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-sm">
+                    </div>
+
+                    <!-- Optional Bank Transfer Details Accordion -->
+                    <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                        <button type="button" id="admin-toggle-bank" class="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-bold text-slate-700 uppercase tracking-wider transition">
+                            <span><i class="fa-solid fa-building-columns mr-2 text-blue-600"></i>Bank Transfer Details (Optional)</span>
+                            <i id="admin-bank-chevron" class="fa-solid fa-chevron-down transition-transform"></i>
+                        </button>
+                        <div id="admin-bank-fields" class="hidden p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white border-t border-slate-200">
+                            <div>
+                                <label for="m-holder" class="block text-xs font-semibold text-slate-700 mb-1">Account Holder Name</label>
+                                <input type="text" id="m-holder" placeholder="Holder Name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600">
+                            </div>
+                            <div>
+                                <label for="m-bank" class="block text-xs font-semibold text-slate-700 mb-1">Bank Name</label>
+                                <input type="text" id="m-bank" placeholder="e.g. HDFC Bank" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600">
+                            </div>
+                            <div>
+                                <label for="m-account" class="block text-xs font-semibold text-slate-700 mb-1">Account Number</label>
+                                <input type="text" id="m-account" placeholder="Account No." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:border-blue-600">
+                            </div>
+                            <div>
+                                <label for="m-ifsc" class="block text-xs font-semibold text-slate-700 mb-1">IFSC Code</label>
+                                <input type="text" id="m-ifsc" placeholder="e.g. HDFC0001234" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono uppercase outline-none focus:border-blue-600">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Generate Button -->
+                    <button type="button" id="generate-link-btn"
+                        class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3.5 rounded-2xl shadow-lg shadow-blue-600/20 transition flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-link"></i>
+                        <span>Generate Shareable Link</span>
+                    </button>
+
+                    <!-- Generated Link Box -->
+                    <div id="generated-link-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-3 fade-in">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>Shareable Customer Link Ready</span>
+                            <span id="copy-toast" class="text-[11px] font-semibold text-emerald-700 hidden">Copied!</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="shareable-url-input" readonly
+                                class="flex-1 bg-white border border-emerald-300 rounded-xl px-3 py-2 text-xs font-mono text-slate-700 outline-none">
+                            <button type="button" id="copy-link-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-semibold transition shrink-0">
+                                <i class="fa-regular fa-copy mr-1"></i>Copy
+                            </button>
+                        </div>
+                        <button type="button" id="open-preview-btn" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-mobile-screen-button"></i>
+                            <span>Open Customer Checkout Preview</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="space-y-2.5 text-sm pt-1">
-                    <div class="flex items-center justify-between">
-                        <span class="text-gray-500">Date</span>
-                        <span class="font-semibold text-gray-800" id="c-date">18-12-2026</span>
+                <!-- Right Column: Live Auto-QR Preview -->
+                <div class="lg:col-span-5">
+                    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sticky top-36 text-center space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-600">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Live Auto-QR Preview
+                            </span>
+                            <span class="text-[11px] bg-slate-100 text-slate-600 font-semibold px-2.5 py-1 rounded-full">Auto-Updated</span>
+                        </div>
+
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-6 flex flex-col items-center justify-center">
+                            <div id="admin-qr-container" class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 mb-4"></div>
+                            <p id="preview-payee" class="text-sm font-bold text-slate-900">KreditBee</p>
+                            <p id="preview-amount" class="text-3xl font-extrabold text-slate-900 mt-1">₹2,500</p>
+                            <p id="preview-upi" class="text-xs font-mono text-slate-500 mt-1">merchant@ybl</p>
+                        </div>
+
+                        <button type="button" id="download-qr-btn" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Download QR Image</span>
+                        </button>
                     </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-gray-500">Customer Name</span>
-                        <span class="font-semibold text-gray-800 text-right max-w-[60%] truncate" id="c-customer-name">Customer</span>
+                </div>
+            </section>
+
+            <!-- TAB 2: SAVED LINKS -->
+            <section id="tab-saved" class="hidden fade-in">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-7">
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Saved Payment Links</h3>
+                            <p class="text-xs text-slate-500">Quickly copy, preview, or delete links you have generated.</p>
+                        </div>
+                        <button type="button" id="clear-links-btn" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg transition">
+                            Clear All
+                        </button>
                     </div>
-                    <div class="flex items-center justify-between" id="c-summary-reason-row">
-                        <span class="text-gray-500">Payment Reason</span>
-                        <span class="font-medium text-gray-700 text-right max-w-[60%] truncate" id="c-summary-reason">-</span>
+                    <div id="saved-links-list" class="space-y-3">
+                        <!-- Dynamically populated -->
                     </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-gray-500">Discount</span>
-                        <span class="font-semibold text-green-600" id="c-discount">₹0</span>
+                </div>
+            </section>
+
+            <!-- TAB 3: SETTINGS -->
+            <section id="tab-settings" class="hidden fade-in max-w-xl mx-auto">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Admin Credentials</h3>
+                        <p class="text-xs text-slate-500 mt-1">Update your login username and password. Changes are saved immediately on this device.</p>
                     </div>
-                    <div class="border-t border-dashed border-gray-200 pt-3 flex items-center justify-between">
-                        <span class="font-semibold text-gray-700">Amount Payable</span>
-                        <span class="text-2xl font-extrabold text-gray-900" id="c-total">₹0</span>
+
+                    <div id="settings-msg" class="hidden text-xs font-semibold px-4 py-3 rounded-xl"></div>
+
+                    <form id="settings-form" class="space-y-4">
+                        <div>
+                            <label for="set-username" class="block text-xs font-semibold text-slate-700 mb-1.5">New Admin Username</label>
+                            <input type="text" id="set-username" required class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label for="set-password" class="block text-xs font-semibold text-slate-700 mb-1.5">New Admin Password</label>
+                            <input type="password" id="set-password" required minlength="4" placeholder="Enter new password" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-600 outline-none text-sm">
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm shadow-md shadow-blue-600/20 transition">
+                            Save Credentials
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ==========================================
+         3. CUSTOMER CHECKOUT PAGE (#pay=...)
+         (NO Admin Login, NO Back to Merchant Portal button)
+         ========================================== -->
+    <div id="checkout-view" class="hidden min-h-screen bg-slate-100 py-0 sm:py-8 px-0 sm:px-4 flex flex-col items-center justify-center">
+        <div class="w-full max-w-md bg-white sm:rounded-3xl shadow-xl overflow-hidden flex flex-col min-h-screen sm:min-h-0">
+
+            <!-- Checkout Header -->
+            <div class="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-white/10 backdrop-blur flex items-center justify-center border border-white/15">
+                            <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none">
+                                <path d="M6 5C6 4.44772 6.44772 4 7 4H12.5C15.5376 4 18 6.46243 18 9.5C18 11.1 17.3 12.5 16.2 13.5C17.6 14.3 18.5 15.8 18.5 17.5C18.5 20.5376 16.0376 23 13 23H7C6.44772 23 6 22.5523 6 22V5Z" fill="#ffffff"/>
+                                <path d="M9 9L13 12L9 15" stroke="#facc15" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 id="c-merchant-name" class="font-bold text-base leading-tight">Business Name</h2>
+                            <p class="text-[11px] text-blue-200 flex items-center gap-1 mt-0.5">
+                                <i class="fa-solid fa-circle-check text-emerald-400"></i> Verified Merchant
+                            </p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2.5 py-1 rounded-full">Secure</span>
+                </div>
+
+                <div class="bg-white/10 rounded-2xl p-4 border border-white/10">
+                    <p class="text-[11px] text-blue-200 uppercase tracking-wider font-semibold">Amount Payable</p>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span id="c-final-amount" class="text-3xl font-extrabold tracking-tight">₹0</span>
+                        <span id="c-orig-amount" class="text-sm text-blue-300 line-through hidden">₹0</span>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Footer Trust Indicators & Subtle Back Link -->
-        <div class="py-4 px-5 text-center bg-upi-bg space-y-2">
-            <p class="text-[11px] text-gray-500 font-medium flex items-center justify-center gap-3">
-                <span class="flex items-center gap-1"><i class="fa-solid fa-lock text-gray-400"></i> Protected</span>
-                <span class="flex items-center gap-1"><i class="fa-solid fa-bolt text-gray-400"></i> Instant UPI</span>
-                <span class="flex items-center gap-1"><i class="fa-solid fa-shield-check text-gray-400"></i> Verified</span>
-            </p>
-            
-        </div>
+            <!-- Checkout Body -->
+            <div class="p-5 space-y-4 flex-1 bg-slate-50">
 
-        <!-- QR Code Modal inside Checkout -->
-        <div id="qr-modal" class="hidden absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-center justify-center p-5">
-            <div class="bg-white w-full max-w-[340px] rounded-3xl p-6 text-center shadow-2xl space-y-4">
-                <div class="flex items-center justify-between">
-                    <h4 class="font-bold text-gray-900 text-base">Scan & Pay via UPI</h4>
-                    <button id="close-qr-modal" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition">
-                        <i class="fa-solid fa-xmark text-sm"></i>
+                <!-- Direct UPI Apps Section -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 shadow-sm">
+                    <div class="flex items-center justify-between px-1 mb-1">
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">UPI Apps</span>
+                        <span id="c-upi-id" class="text-[11px] font-mono text-slate-500"></span>
+                    </div>
+
+                    <a id="c-btn-phonepe" href="#" class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-purple-400 hover:bg-purple-50/40 transition">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-purple-700 text-white flex items-center justify-center font-bold text-sm">पे</div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">PhonePe</p>
+                                <p class="text-[11px] text-slate-500">Recommended • Fastest</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-400 text-xs"></i>
+                    </a>
+
+                    <a id="c-btn-paytm" href="#" class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 transition">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center font-extrabold text-[11px]">Paytm</div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">Paytm</p>
+                                <p class="text-[11px] text-slate-500">One tap pay</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-400 text-xs"></i>
+                    </a>
+
+                    <a id="c-btn-gpay" href="#" class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-xs">G Pay</div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">Google Pay</p>
+                                <p class="text-[11px] text-slate-500">Fast & secure</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-400 text-xs"></i>
+                    </a>
+
+                    <!-- Expandable Scan QR Code Button -->
+                    <button type="button" id="c-toggle-qr" class="w-full flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-50 transition text-left">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-800 flex items-center justify-center">
+                                <i class="fa-solid fa-qrcode"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">Scan QR Code</p>
+                                <p class="text-[11px] text-slate-500">Scan in any UPI app</p>
+                            </div>
+                        </div>
+                        <i id="c-qr-chevron" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform"></i>
                     </button>
+
+                    <div id="c-qr-panel" class="hidden pt-3 pb-2 text-center border-t border-slate-100">
+                        <div id="checkout-qr-container" class="inline-block bg-white p-3 rounded-2xl border border-slate-200 shadow-sm"></div>
+                        <p class="text-[11px] text-slate-500 mt-2">Scan with PhonePe, Paytm, GPay or any UPI app</p>
+                    </div>
                 </div>
 
-                <div class="bg-upi-bg p-4 rounded-2xl border border-upi-border inline-block mx-auto">
-                    <div id="modal-qr-box" class="bg-white p-2.5 rounded-xl shadow-sm"></div>
-                </div>
-
-                <div>
-                    <p class="text-2xl font-extrabold text-gray-900" id="modal-amount">₹0</p>
-                    <p class="text-xs font-mono text-gray-500 mt-0.5" id="modal-upi-id">merchant@ybl</p>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" id="copy-upi-btn"
-                        class="bg-upi-light hover:bg-upi-border text-upi-purple font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
-                        <i class="fa-regular fa-copy"></i> Copy UPI ID
+                <!-- Optional Bank Transfer Accordion -->
+                <div id="c-bank-section" class="hidden bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                    <button type="button" id="c-toggle-bank" class="w-full px-4 py-3.5 flex items-center justify-between text-xs font-bold text-slate-800 uppercase tracking-wider">
+                        <span><i class="fa-solid fa-building-columns mr-2 text-blue-600"></i>Bank Transfer / NEFT / IMPS</span>
+                        <i id="c-bank-chevron" class="fa-solid fa-chevron-down text-slate-400 transition-transform"></i>
                     </button>
-                    <button type="button" id="download-modal-qr-btn"
-                        class="bg-gray-900 hover:bg-gray-800 text-white font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
-                        <i class="fa-solid fa-download"></i> Download QR
-                    </button>
+                    <div id="c-bank-details" class="hidden px-4 pb-4 pt-1 border-t border-slate-100 space-y-2 text-xs">
+                        <div class="flex justify-between py-1"><span class="text-slate-500">Account Holder</span><span id="c-b-holder" class="font-semibold text-slate-900"></span></div>
+                        <div class="flex justify-between py-1"><span class="text-slate-500">Bank Name</span><span id="c-b-bank" class="font-semibold text-slate-900"></span></div>
+                        <div class="flex justify-between py-1"><span class="text-slate-500">Account No.</span><span id="c-b-account" class="font-mono font-semibold text-slate-900"></span></div>
+                        <div class="flex justify-between py-1"><span class="text-slate-500">IFSC Code</span><span id="c-b-ifsc" class="font-mono font-semibold text-slate-900"></span></div>
+                    </div>
                 </div>
+
+                <!-- Payment Summary Card -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                        <span class="font-bold text-slate-500 uppercase tracking-wider text-[11px]">Payment Summary</span>
+                        <span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">VERIFIED</span>
+                    </div>
+                    <div class="flex justify-between"><span class="text-slate-500">Date</span><span id="c-date" class="font-semibold text-slate-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Customer Name</span><span id="c-customer" class="font-semibold text-slate-800">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Payment Reason</span><span id="c-reason" class="font-semibold text-slate-800 text-right max-w-[60%]">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Discount</span><span id="c-discount" class="font-semibold text-emerald-600">₹0</span></div>
+                    <div class="flex justify-between pt-2 border-t border-slate-100 text-sm">
+                        <span class="font-bold text-slate-900">Amount Payable</span>
+                        <span id="c-summary-total" class="font-extrabold text-slate-900">₹0</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Clean Trust Footer (No Back to Merchant Portal button) -->
+            <div class="py-4 px-5 text-center bg-slate-50 border-t border-slate-100">
+                <p class="text-[11px] text-slate-500 font-medium flex items-center justify-center gap-3">
+                    <span class="flex items-center gap-1"><i class="fa-solid fa-lock text-slate-400"></i> Protected</span>
+                    <span>•</span>
+                    <span class="flex items-center gap-1"><i class="fa-solid fa-bolt text-slate-400"></i> Instant UPI</span>
+                    <span>•</span>
+                    <span class="flex items-center gap-1"><i class="fa-solid fa-shield-check text-slate-400"></i> Verified</span>
+                </p>
             </div>
         </div>
     </div>
 
-    <!-- Application Logic -->
+    <!-- Custom Modal for Confirmations / Messages (No alert/confirm) -->
+    <div id="custom-toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl"></div>
+
     <script>
-        // Set default date to today
-        const dateInput = document.getElementById('paymentDate');
-        dateInput.value = new Date().toISOString().split('T')[0];
+        /* =========================================================
+           STORAGE KEYS & DEFAULTS
+           ========================================================= */
+        const CREDS_KEY = 'upi_admin_creds_v1';
+        const SESSION_KEY = 'upi_admin_logged_in_v1';
+        const LINKS_KEY = 'upi_saved_links_v1';
 
-        // State
-        let currentPaymentData = null;
-        let isPreviewMode = false;
-        let customLogoDataUrl = '';
-
-        // Apply custom uploaded logo or revert to crisp default SVG across all logo slots
-        function applyBrandLogo(dataUrl) {
-            const resetBtn = document.getElementById('resetLogoBtn');
-            document.querySelectorAll('.brand-logo-slot').forEach(slot => {
-                const svgEl = slot.querySelector('.brand-logo-svg');
-                const imgEl = slot.querySelector('.brand-logo-img');
-                if (dataUrl) {
-                    if (svgEl) svgEl.classList.add('hidden');
-                    if (imgEl) {
-                        imgEl.src = dataUrl;
-                        imgEl.classList.remove('hidden');
-                    }
-                } else {
-                    if (imgEl) {
-                        imgEl.src = '';
-                        imgEl.classList.add('hidden');
-                    }
-                    if (svgEl) svgEl.classList.remove('hidden');
-                }
-            });
-            if (resetBtn) {
-                resetBtn.classList.toggle('hidden', !dataUrl);
-            }
-        }
-
-        // Custom Logo Upload Handler
-        document.getElementById('logoUpload').addEventListener('change', (e) => {
-            const file = e.target.files && e.target.files[0];
-            if (!file) return;
-            if (file.size > 2 * 1024 * 1024) {
-                showToast('Please choose an image smaller than 2MB.');
-                e.target.value = '';
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                customLogoDataUrl = ev.target.result;
-                applyBrandLogo(customLogoDataUrl);
-                showToast('Custom logo applied!');
-            };
-            reader.readAsDataURL(file);
-        });
-
-        // Reset Custom Logo Handler
-        document.getElementById('resetLogoBtn').addEventListener('click', () => {
-            customLogoDataUrl = '';
-            document.getElementById('logoUpload').value = '';
-            applyBrandLogo('');
-            showToast('Reset to default vector logo.');
-        });
-
-        // DOM Elements
-        const merchantView = document.getElementById('merchant-view');
-        const checkoutView = document.getElementById('checkout-view');
-        const linkForm = document.getElementById('link-form');
-        const outputSection = document.getElementById('output-section');
-        const generatedUrlInput = document.getElementById('generated-url');
-
-        // Helper: Show Toast
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-message').textContent = msg;
-            toast.classList.remove('hidden');
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
-        }
-
-        // Helper: Copy text using execCommand (iframe-safe)
-        function copyToClipboard(text, message = 'Copied to clipboard!') {
-            const temp = document.createElement('textarea');
-            temp.value = text;
-            temp.style.position = 'fixed';
-            temp.style.opacity = '0';
-            document.body.appendChild(temp);
-            temp.select();
+        function getAdminCreds() {
             try {
-                document.execCommand('copy');
-                showToast(message);
+                const stored = JSON.parse(localStorage.getItem(CREDS_KEY));
+                if (stored && stored.username && stored.password) return stored;
+            } catch (e) {}
+            return { username: 'admin', password: 'admin123' };
+        }
+
+        function saveAdminCreds(username, password) {
+            localStorage.setItem(CREDS_KEY, JSON.stringify({ username, password }));
+        }
+
+        function getSavedLinks() {
+            try {
+                return JSON.parse(localStorage.getItem(LINKS_KEY)) || [];
             } catch (e) {
-                showToast('Unable to copy. Please copy manually.');
+                return [];
             }
-            document.body.removeChild(temp);
         }
 
-        // Helper: Format Currency
-        function formatINR(num) {
-            const val = Math.max(0, Number(num) || 0);
-            return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        function setSavedLinks(links) {
+            localStorage.setItem(LINKS_KEY, JSON.stringify(links));
+            renderSavedLinks();
         }
 
-        // Helper: Format Date YYYY-MM-DD -> DD-MM-YYYY
-        function formatDateDisplay(isoDate) {
-            if (!isoDate) return '-';
-            const parts = isoDate.split('-');
-            return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : isoDate;
+        function showToast(msg) {
+            const toast = document.getElementById('custom-toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2600);
         }
 
-        // Helper: Build Standard UPI Deep Link URI
-        function buildUpiUri(data, scheme = 'upi://pay') {
-            const payable = Math.max(0, (parseFloat(data.a) || 0) - (parseFloat(data.dis) || 0));
-            const params = new URLSearchParams();
-            params.set('pa', data.u.trim());
-            if (data.m) params.set('pn', data.m.trim());
-            if (payable > 0) params.set('am', payable.toFixed(2));
-            if (data.r) params.set('tn', data.r.trim());
-            params.set('cu', 'INR');
-            return `${scheme}?${params.toString()}`;
+        /* =========================================================
+           URL PAYLOAD ENCODING / DECODING
+           ========================================================= */
+        function encodePayload(obj) {
+            const json = JSON.stringify(obj);
+            return btoa(unescape(encodeURIComponent(json)));
         }
 
-        // Helper: Safe Base64 Encode/Decode for UTF-8 JSON
-        function encodeData(obj) {
-            return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
-        }
-        function decodeData(base64) {
-            return JSON.parse(decodeURIComponent(escape(atob(base64))));
-        }
-
-        // Helper: Render QR Code into a container using qrcodejs
-        function renderQrCode(containerEl, text, size = 190) {
-            containerEl.innerHTML = '';
-            if (typeof QRCode === 'undefined') {
-                containerEl.innerHTML = `<p class="text-xs text-red-500 p-4">QR library failed to load.</p>`;
-                return;
+        function decodePayload(str) {
+            try {
+                const json = decodeURIComponent(escape(atob(str)));
+                return JSON.parse(json);
+            } catch (e) {
+                return null;
             }
-            new QRCode(containerEl, {
+        }
+
+        function buildUpiString(data) {
+            const finalAmt = Math.max(0, (parseFloat(data.a) || 0) - (parseFloat(data.dis) || 0));
+            const params = new URLSearchParams({
+                pa: data.u || '',
+                pn: data.m || '',
+                am: finalAmt.toFixed(2),
+                cu: 'INR',
+                tn: data.r || 'Payment'
+            });
+            return `upi://pay?${params.toString()}`;
+        }
+
+        /* =========================================================
+           QR CODE HELPERS
+           ========================================================= */
+        let adminQR = null;
+        let checkoutQR = null;
+
+        function renderQR(containerId, text, size) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = '';
+            new QRCode(container, {
                 text: text,
                 width: size,
                 height: size,
-                colorDark: '#1f1635',
+                colorDark: '#0f172a',
                 colorLight: '#ffffff',
                 correctLevel: QRCode.CorrectLevel.M
             });
         }
 
-        // Helper: Download QR Code as PNG
-        function downloadQrFromContainer(containerEl, filename = 'upi-payment-qr.png') {
-            const canvas = containerEl.querySelector('canvas');
-            const img = containerEl.querySelector('img');
-            let dataUrl = '';
-            if (canvas) {
-                dataUrl = canvas.toDataURL('image/png');
-            } else if (img && img.src) {
-                dataUrl = img.src;
+        /* =========================================================
+           ROUTING: LOGIN vs ADMIN vs CHECKOUT (#pay=...)
+           ========================================================= */
+        const loginView = document.getElementById('login-view');
+        const adminView = document.getElementById('admin-view');
+        const checkoutView = document.getElementById('checkout-view');
+
+        function handleRoute() {
+            const hash = window.location.hash || '';
+            if (hash.startsWith('#pay=')) {
+                const encoded = hash.slice(5);
+                const data = decodePayload(encoded);
+                if (data && data.u) {
+                    showCheckoutView(data);
+                    return;
+                }
             }
-            if (!dataUrl) {
-                showToast('No QR code available to download.');
-                return;
+
+            // Otherwise show Admin Panel if logged in, else Login Screen
+            checkoutView.classList.add('hidden');
+            if (sessionStorage.getItem(SESSION_KEY) === 'true') {
+                loginView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                updateLiveAdminPreview();
+                renderSavedLinks();
+                const creds = getAdminCreds();
+                document.getElementById('set-username').value = creds.username;
+            } else {
+                adminView.classList.add('hidden');
+                loginView.classList.remove('hidden');
             }
-            const link = document.createElement('a');
-            link.href = dataUrl;
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            showToast('QR Code downloaded as PNG!');
         }
 
-        // Collect Form Data
+        window.addEventListener('hashchange', handleRoute);
+
+        /* =========================================================
+           1. ADMIN LOGIN LOGIC
+           ========================================================= */
+        document.getElementById('toggle-login-pwd').addEventListener('click', () => {
+            const input = document.getElementById('login-password');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        });
+
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value;
+            const creds = getAdminCreds();
+            const errBox = document.getElementById('login-error');
+
+            if (u === creds.username && p === creds.password) {
+                errBox.classList.add('hidden');
+                sessionStorage.setItem(SESSION_KEY, 'true');
+                handleRoute();
+                showToast('Welcome back, ' + u + '!');
+            } else {
+                errBox.classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            sessionStorage.removeItem(SESSION_KEY);
+            document.getElementById('login-password').value = '';
+            handleRoute();
+        });
+
+        /* =========================================================
+           2. ADMIN DASHBOARD LOGIC
+           ========================================================= */
+        // Set default date to today
+        document.getElementById('m-date').valueAsDate = new Date();
+
+        // Tab Switching
+        document.querySelectorAll('.admin-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.tab;
+                document.querySelectorAll('.admin-tab').forEach(b => {
+                    b.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+                    b.classList.add('text-slate-600', 'hover:bg-slate-100');
+                });
+                btn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+                btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+
+                document.getElementById('tab-create').classList.toggle('hidden', target !== 'create');
+                document.getElementById('tab-saved').classList.toggle('hidden', target !== 'saved');
+                document.getElementById('tab-settings').classList.toggle('hidden', target !== 'settings');
+            });
+        });
+
+        // Bank Accordion Toggle in Admin
+        document.getElementById('admin-toggle-bank').addEventListener('click', () => {
+            document.getElementById('admin-bank-fields').classList.toggle('hidden');
+            document.getElementById('admin-bank-chevron').classList.toggle('rotate-180');
+        });
+
         function getFormData() {
             return {
-                m: document.getElementById('merchantName').value.trim(),
-                u: document.getElementById('upiId').value.trim(),
-                a: parseFloat(document.getElementById('amount').value) || 0,
-                dis: parseFloat(document.getElementById('discount').value) || 0,
-                c: document.getElementById('customerName').value.trim(),
-                d: document.getElementById('paymentDate').value,
-                r: document.getElementById('reason').value.trim(),
-                hn: document.getElementById('holderName').value.trim(),
-                bn: document.getElementById('bankName').value.trim(),
-                an: document.getElementById('accountNo').value.trim(),
-                if: document.getElementById('ifsc').value.trim().toUpperCase(),
+                m: document.getElementById('m-name').value.trim(),
+                u: document.getElementById('m-upi').value.trim(),
+                a: parseFloat(document.getElementById('m-amount').value) || 0,
+                dis: parseFloat(document.getElementById('m-discount').value) || 0,
+                c: document.getElementById('m-customer').value.trim(),
+                d: document.getElementById('m-date').value,
+                r: document.getElementById('m-reason').value.trim(),
+                hn: document.getElementById('m-holder').value.trim(),
+                bn: document.getElementById('m-bank').value.trim(),
+                an: document.getElementById('m-account').value.trim(),
+                if: document.getElementById('m-ifsc').value.trim().toUpperCase()
             };
         }
 
-        // Live Auto-QR Update Function
-        function updateLiveQr() {
+        function updateLiveAdminPreview() {
             const data = getFormData();
-            const wrapper = document.getElementById('live-qr-wrapper');
-            const placeholder = document.getElementById('live-qr-placeholder');
-            const qrBox = document.getElementById('live-qr-box');
-            const amountEl = document.getElementById('live-payable-amount');
-            const upiBadge = document.getElementById('live-upi-badge');
-            const uriEl = document.getElementById('live-upi-uri');
-            const downloadBtn = document.getElementById('download-live-qr-btn');
+            const finalAmt = Math.max(0, data.a - data.dis);
+            document.getElementById('preview-payee').textContent = data.m || 'Business Name';
+            document.getElementById('preview-amount').textContent = '₹' + finalAmt.toLocaleString('en-IN');
+            document.getElementById('preview-upi').textContent = data.u || 'upi@id';
 
-            const isValidUpi = data.u.length >= 3 && data.u.includes('@');
-
-            if (!isValidUpi) {
-                wrapper.classList.add('hidden');
-                placeholder.classList.remove('hidden');
-                downloadBtn.disabled = true;
-                downloadBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                uriEl.textContent = 'Enter a valid UPI ID to generate the UPI URI.';
-                return;
-            }
-
-            wrapper.classList.remove('hidden');
-            placeholder.classList.add('hidden');
-            downloadBtn.disabled = false;
-            downloadBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-
-            const payable = Math.max(0, data.a - data.dis);
-            const upiUri = buildUpiUri(data, 'upi://pay');
-
-            renderQrCode(qrBox, upiUri, 190);
-            amountEl.textContent = formatINR(payable);
-            upiBadge.textContent = data.u;
-            uriEl.textContent = upiUri;
+            const upiStr = buildUpiString(data);
+            renderQR('admin-qr-container', upiStr, 180);
         }
 
-        // Attach Live Input Listeners
-        ['merchantName', 'upiId', 'amount', 'discount', 'reason'].forEach(id => {
-            document.getElementById(id).addEventListener('input', updateLiveQr);
+        // Bind live updates
+        ['m-name', 'm-upi', 'm-amount', 'm-discount', 'm-customer', 'm-reason'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateLiveAdminPreview);
         });
 
-        // Toggle Optional Bank Fields in Merchant Form
-        document.getElementById('toggle-bank-btn').addEventListener('click', () => {
-            document.getElementById('bank-fields').classList.toggle('hidden');
-            document.getElementById('bank-chevron').classList.toggle('rotate-180');
-        });
-
-        // Toggle Live UPI String Preview
-        document.getElementById('toggle-uri-btn').addEventListener('click', () => {
-            document.getElementById('uri-preview-container').classList.toggle('hidden');
-            document.getElementById('uri-chevron').classList.toggle('rotate-180');
-        });
-
-        // Download Live QR Button
-        document.getElementById('download-live-qr-btn').addEventListener('click', () => {
+        // Generate Shareable Link
+        let lastGeneratedUrl = '';
+        document.getElementById('generate-link-btn').addEventListener('click', () => {
             const data = getFormData();
-            const safeName = (data.m || 'upi').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-            downloadQrFromContainer(document.getElementById('live-qr-box'), `${safeName}-qr.png`);
-        });
-
-        // Generate Shareable Link Submit
-        linkForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const data = getFormData();
-            if (!data.u.includes('@')) {
-                showToast('Please enter a valid UPI ID containing @');
-                document.getElementById('upiId').focus();
+            if (!data.m || !data.u || data.a <= 0) {
+                showToast('Please enter Business Name, UPI ID, and Amount.');
                 return;
             }
-            currentPaymentData = data;
-            const encoded = encodeData(data);
-            const baseUrl = window.location.href.split('#')[0].split('?')[0];
-            generatedUrlInput.value = `${baseUrl}#pay=${encodeURIComponent(encoded)}`;
-            outputSection.classList.remove('hidden');
-            outputSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            showToast('Shareable payment link generated!');
+            const baseUrl = window.location.href.split('#')[0];
+            const encoded = encodePayload(data);
+            lastGeneratedUrl = `${baseUrl}#pay=${encoded}`;
+
+            document.getElementById('shareable-url-input').value = lastGeneratedUrl;
+            document.getElementById('generated-link-box').classList.remove('hidden');
+
+            // Save to history
+            const links = getSavedLinks();
+            links.unshift({
+                id: Date.now(),
+                url: lastGeneratedUrl,
+                customer: data.c || 'Customer',
+                amount: Math.max(0, data.a - data.dis),
+                reason: data.r || 'Payment',
+                date: data.d || new Date().toISOString().slice(0, 10)
+            });
+            setSavedLinks(links.slice(0, 30));
+            showToast('Payment link generated & saved!');
         });
 
-        // Copy Generated Link
+        // Copy Link (using execCommand for iframe compatibility)
         document.getElementById('copy-link-btn').addEventListener('click', () => {
-            copyToClipboard(generatedUrlInput.value, 'Payment link copied!');
+            const input = document.getElementById('shareable-url-input');
+            input.select();
+            input.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            const toast = document.getElementById('copy-toast');
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2000);
+            showToast('Link copied to clipboard!');
         });
 
-        // Share on WhatsApp
-        document.getElementById('whatsapp-btn').addEventListener('click', () => {
-            if (!currentPaymentData) return;
-            const total = Math.max(0, currentPaymentData.a - currentPaymentData.dis);
-            const msg = `Hello ${currentPaymentData.c},\n\nPlease complete your payment of *${formatINR(total)}* to *${currentPaymentData.m}*${currentPaymentData.r ? ` for _${currentPaymentData.r}_` : ''}.\n\nPay securely via PhonePe, Paytm, GPay or QR:\n${generatedUrlInput.value}`;
-            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        // Open Customer Checkout Preview
+        document.getElementById('open-preview-btn').addEventListener('click', () => {
+            if (lastGeneratedUrl) {
+                window.open(lastGeneratedUrl, '_blank');
+            }
         });
 
-        // Open Checkout Preview Buttons
-        document.getElementById('preview-btn').addEventListener('click', () => {
-            currentPaymentData = getFormData();
-            isPreviewMode = true;
-            renderCheckout(currentPaymentData);
+        // Download QR Image
+        document.getElementById('download-qr-btn').addEventListener('click', () => {
+            const container = document.getElementById('admin-qr-container');
+            const img = container.querySelector('img') || container.querySelector('canvas');
+            if (!img) return;
+            const src = img.tagName === 'IMG' ? img.src : img.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.href = src;
+            a.download = `upi-qr-${Date.now()}.png`;
+            a.click();
         });
-        document.getElementById('quick-preview-btn').addEventListener('click', () => {
-            const data = getFormData();
-            if (!data.u.includes('@')) {
-                showToast('Please enter a valid UPI ID first.');
+
+        // Render Saved Links
+        function renderSavedLinks() {
+            const links = getSavedLinks();
+            document.getElementById('saved-count').textContent = links.length;
+            const list = document.getElementById('saved-links-list');
+            if (links.length === 0) {
+                list.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm"><i class="fa-regular fa-folder-open text-2xl mb-2 block"></i>No saved links yet. Create one in the first tab!</div>`;
                 return;
             }
-            currentPaymentData = data;
-            isPreviewMode = true;
-            renderCheckout(data);
+            list.innerHTML = links.map(item => `
+                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-sm text-slate-900">${item.customer}</span>
+                            <span class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">₹${Number(item.amount).toLocaleString('en-IN')}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">${item.reason} • ${item.date}</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="${item.url}" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">Open</a>
+                        <button type="button" onclick="copySavedUrl('${item.url}')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition">Copy</button>
+                        <button type="button" onclick="deleteSavedLink(${item.id})" class="px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 text-xs transition"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.copySavedUrl = function(url) {
+            const temp = document.createElement('input');
+            temp.value = url;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Link copied!');
+        };
+
+        window.deleteSavedLink = function(id) {
+            setSavedLinks(getSavedLinks().filter(l => l.id !== id));
+        };
+
+        document.getElementById('clear-links-btn').addEventListener('click', () => {
+            setSavedLinks([]);
+            showToast('All saved links cleared.');
         });
 
-        // Render Customer Checkout View
-        function renderCheckout(data) {
-            const total = Math.max(0, (parseFloat(data.a) || 0) - (parseFloat(data.dis) || 0));
+        // Settings Form
+        document.getElementById('settings-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('set-username').value.trim();
+            const p = document.getElementById('set-password').value;
+            const msg = document.getElementById('settings-msg');
+
+            if (u.length < 3 || p.length < 4) {
+                msg.className = 'text-xs font-semibold px-4 py-3 rounded-xl bg-red-50 text-red-700 border border-red-200';
+                msg.textContent = 'Username must be 3+ chars and password 4+ chars.';
+                msg.classList.remove('hidden');
+                return;
+            }
+
+            saveAdminCreds(u, p);
+            msg.className = 'text-xs font-semibold px-4 py-3 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200';
+            msg.textContent = 'Admin credentials updated successfully!';
+            msg.classList.remove('hidden');
+            document.getElementById('set-password').value = '';
+        });
+
+        /* =========================================================
+           3. CUSTOMER CHECKOUT LOGIC
+           ========================================================= */
+        function showCheckoutView(data) {
+            loginView.classList.add('hidden');
+            adminView.classList.add('hidden');
+            checkoutView.classList.remove('hidden');
+
+            const origAmt = parseFloat(data.a) || 0;
+            const disc = parseFloat(data.dis) || 0;
+            const finalAmt = Math.max(0, origAmt - disc);
 
             document.getElementById('c-merchant-name').textContent = data.m || 'Merchant';
-            document.getElementById('c-reason').textContent = data.r || 'UPI Payment Request';
-            document.getElementById('c-upi-display').textContent = data.u;
+            document.getElementById('c-final-amount').textContent = '₹' + finalAmt.toLocaleString('en-IN');
+            document.getElementById('c-summary-total').textContent = '₹' + finalAmt.toLocaleString('en-IN');
+            document.getElementById('c-upi-id').textContent = data.u || '';
 
-            document.getElementById('c-date').textContent = formatDateDisplay(data.d);
-            document.getElementById('c-customer-name').textContent = data.c || 'Customer';
-
-            const reasonRow = document.getElementById('c-summary-reason-row');
-            if (data.r) {
-                reasonRow.classList.remove('hidden');
-                document.getElementById('c-summary-reason').textContent = data.r;
+            const origEl = document.getElementById('c-orig-amount');
+            if (disc > 0) {
+                origEl.textContent = '₹' + origAmt.toLocaleString('en-IN');
+                origEl.classList.remove('hidden');
             } else {
-                reasonRow.classList.add('hidden');
+                origEl.classList.add('hidden');
             }
 
-            document.getElementById('c-discount').textContent = formatINR(data.dis || 0);
-            document.getElementById('c-total').textContent = formatINR(total);
+            document.getElementById('c-date').textContent = data.d || '-';
+            document.getElementById('c-customer').textContent = data.c || '-';
+            document.getElementById('c-reason').textContent = data.r || '-';
+            document.getElementById('c-discount').textContent = disc > 0 ? `-₹${disc.toLocaleString('en-IN')}` : '₹0';
 
-            // UPI Deep Links for apps
-            document.getElementById('pay-phonepe').href = buildUpiUri(data, 'phonepe://pay');
-            document.getElementById('pay-paytm').href = buildUpiUri(data, 'paytmmp://pay');
-            document.getElementById('pay-gpay').href = buildUpiUri(data, 'tez://upi/pay');
+            // Deep links for UPI apps
+            const upiStr = buildUpiString(data);
+            document.getElementById('c-btn-phonepe').href = upiStr;
+            document.getElementById('c-btn-paytm').href = upiStr;
+            document.getElementById('c-btn-gpay').href = upiStr;
 
-            // Render QR inside modal
-            document.getElementById('modal-amount').textContent = formatINR(total);
-            document.getElementById('modal-upi-id').textContent = data.u;
-            renderQrCode(document.getElementById('modal-qr-box'), buildUpiUri(data, 'upi://pay'), 210);
+            // Render QR code
+            renderQR('checkout-qr-container', upiStr, 180);
 
-            // Optional Bank Details Card
-            const hasBank = data.hn || data.bn || data.an || data.if;
-            const bankCard = document.getElementById('c-bank-card');
-            if (hasBank) {
-                bankCard.classList.remove('hidden');
-                document.getElementById('c-holder-row').classList.toggle('hidden', !data.hn);
-                document.getElementById('c-holder-name').textContent = data.hn || '-';
-                document.getElementById('c-bank-row').classList.toggle('hidden', !data.bn);
-                document.getElementById('c-bank-name').textContent = data.bn || '-';
-                document.getElementById('c-acc-row').classList.toggle('hidden', !data.an);
-                document.getElementById('c-account-no').textContent = data.an || '-';
-                document.getElementById('c-ifsc-row').classList.toggle('hidden', !data.if);
-                document.getElementById('c-ifsc').textContent = data.if || '-';
+            // Bank Transfer section visibility
+            const bankSection = document.getElementById('c-bank-section');
+            if (data.an || data.hn) {
+                bankSection.classList.remove('hidden');
+                document.getElementById('c-b-holder').textContent = data.hn || '-';
+                document.getElementById('c-b-bank').textContent = data.bn || '-';
+                document.getElementById('c-b-account').textContent = data.an || '-';
+                document.getElementById('c-b-ifsc').textContent = data.if || '-';
             } else {
-                bankCard.classList.add('hidden');
+                bankSection.classList.add('hidden');
             }
-
-            merchantView.classList.add('hidden');
-            checkoutView.classList.remove('hidden');
-            window.scrollTo(0, 0);
         }
 
-        // Return to Merchant Portal
-        function goBackToPortal() {
-            checkoutView.classList.add('hidden');
-            merchantView.classList.remove('hidden');
-            if (!isPreviewMode) {
-                history.replaceState(null, '', window.location.pathname + window.location.search);
-            }
-            isPreviewMode = false;
-        }
-        document.getElementById('checkout-back-btn').addEventListener('click', goBackToPortal);
-        
+        // Checkout Accordions
+        document.getElementById('c-toggle-qr').addEventListener('click', () => {
+            document.getElementById('c-qr-panel').classList.toggle('hidden');
+            document.getElementById('c-qr-chevron').classList.toggle('rotate-180');
+        });
 
-        // Bank Details Accordion in Checkout
         document.getElementById('c-toggle-bank').addEventListener('click', () => {
             document.getElementById('c-bank-details').classList.toggle('hidden');
             document.getElementById('c-bank-chevron').classList.toggle('rotate-180');
         });
 
-        // Copy Buttons in Checkout Bank Card
-        document.getElementById('copy-holder-btn').addEventListener('click', () => {
-            copyToClipboard(document.getElementById('c-holder-name').textContent, 'Account holder name copied!');
-        });
-        document.getElementById('copy-acc-btn').addEventListener('click', () => {
-            copyToClipboard(document.getElementById('c-account-no').textContent, 'Account number copied!');
-        });
-        document.getElementById('copy-ifsc-btn').addEventListener('click', () => {
-            copyToClipboard(document.getElementById('c-ifsc').textContent, 'IFSC code copied!');
-        });
-
-        // QR Modal Controls
-        const qrModal = document.getElementById('qr-modal');
-        document.getElementById('open-qr-modal-btn').addEventListener('click', () => qrModal.classList.remove('hidden'));
-        document.getElementById('close-qr-modal').addEventListener('click', () => qrModal.classList.add('hidden'));
-        qrModal.addEventListener('click', (e) => { if (e.target === qrModal) qrModal.classList.add('hidden'); });
-
-        document.getElementById('copy-upi-btn').addEventListener('click', () => {
-            copyToClipboard(document.getElementById('modal-upi-id').textContent, 'UPI ID copied!');
-        });
-        document.getElementById('download-modal-qr-btn').addEventListener('click', () => {
-            downloadQrFromContainer(document.getElementById('modal-qr-box'), 'upi-checkout-qr.png');
-        });
-
-        // Check URL Hash for #pay=... on load
-        function checkUrlForPayment() {
-            const hash = window.location.hash;
-            if (hash && hash.startsWith('#pay=')) {
-                try {
-                    const data = decodeData(decodeURIComponent(hash.slice(5)));
-                    if (data && data.u) {
-                        currentPaymentData = data;
-                        isPreviewMode = false;
-                        renderCheckout(data);
-                        return;
-                    }
-                } catch (err) {
-                    console.error('Invalid payment link:', err);
-                }
-            }
-            updateLiveQr();
-        }
-
-        window.addEventListener('DOMContentLoaded', checkUrlForPayment);
-        window.addEventListener('hashchange', checkUrlForPayment);
+        // Initial Boot
+        window.addEventListener('DOMContentLoaded', handleRoute);
     </script>
 </body>
 </html>
