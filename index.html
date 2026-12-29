@@ -24,8 +24,6 @@
   <style>
     body { font-family: 'Inter', sans-serif; }
     .hidden-view { display: none !important; }
-    /* Anti-flash: hide everything briefly while checking hash */
-    #app-loader { position: fixed; inset: 0; background: #f8fafc; z-index: 9999; display: flex; align-items: center; justify-content: center; }
     .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 9999px; font-size: 13px; font-weight: 600; z-index: 10000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25); }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
     #qrcode img, #qrcode canvas { margin: 0 auto; border-radius: 10px; }
@@ -94,7 +92,7 @@
           <i class="fa-solid fa-circle-info text-amber-600 mt-0.5 text-sm"></i>
           <div class="text-xs text-amber-900 leading-relaxed">
             <p class="font-bold">Important for payments above ₹2,000</p>
-            <p class="mt-0.5">UPI apps may block direct links above ₹2,000 due to NPCI limits. Please <b>Scan the QR Code</b>, <b>Copy the UPI ID</b>, or use <b>Bank Transfer (IMPS/NEFT)</b> below.</p>
+            <p class="mt-0.5">When you tap a UPI app below, enter the exact amount (<b id="c-tip-amount">₹0</b>) manually inside the app, or <b>Scan the QR Code</b> / use <b>Bank Transfer (IMPS/NEFT)</b>.</p>
           </div>
         </div>
 
@@ -105,7 +103,7 @@
               <i class="fa-solid fa-mobile-screen-button text-indigo-600 text-sm"></i>
               <div>
                 <h2 class="text-sm font-bold text-slate-800">Pay via UPI App</h2>
-                <p class="text-[11px] text-slate-500">Tap an app to open directly on mobile</p>
+                <p class="text-[11px] text-slate-500">Opens app with UPI ID (enter amount manually)</p>
               </div>
             </div>
             <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Instant</span>
@@ -182,7 +180,7 @@
             <div id="qrcode"></div>
           </div>
 
-          <p class="text-[11px] text-slate-500 mt-2.5">Scan with PhonePe, Paytm, GPay or any UPI app</p>
+          <p class="text-[11px] text-slate-500 mt-2.5">Scan with PhonePe, Paytm, GPay or any UPI app (amount auto-filled)</p>
 
           <!-- UPI ID + Copy Button -->
           <div class="mt-3 flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
@@ -495,7 +493,7 @@
       const t = document.getElementById('toast');
       t.innerText = msg;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 1800);
+      setTimeout(() => t.classList.remove('show'), 2000);
     }
 
     function encodePayload(obj) {
@@ -511,14 +509,14 @@
       return '₹' + n.toLocaleString('en-IN');
     }
 
-    // Build deep link for specific UPI app
-    function buildUpiUrl(app, d) {
+    // Build deep link: includeAmount=false for app buttons (manual amount entry), true for QR code
+    function buildUpiUrl(app, d, includeAmount = false) {
       const finalAmt = Math.max(0, (Number(d.amount) || 0) - (Number(d.discount) || 0));
       const pa = encodeURIComponent((d.upi || '').trim());
       const pn = encodeURIComponent((d.brand || 'Merchant').trim());
       const tn = encodeURIComponent((d.reason || 'Payment').trim());
-      const am = finalAmt.toFixed(2);
-      const params = `pa=${pa}&pn=${pn}&am=${am}&cu=INR&tn=${tn}`;
+      const amParam = (includeAmount && finalAmt > 0) ? `&am=${finalAmt.toFixed(2)}` : '';
+      const params = `pa=${pa}&pn=${pn}${amParam}&cu=INR&tn=${tn}`;
 
       if (app === 'phonepe') return `phonepe://pay?${params}`;
       if (app === 'gpay') return `tez://upi/pay?${params}`;
@@ -533,13 +531,12 @@
         return false;
       }
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-      const url = buildUpiUrl(app, activePaymentData);
+      const url = buildUpiUrl(app, activePaymentData, false);
       if (!isMobile) {
         e.preventDefault();
         showToast('Open on mobile phone or Scan QR Code');
         return false;
       }
-      // On mobile, let anchor navigate; also set href explicitly
       e.currentTarget.href = url;
       return true;
     }
@@ -595,6 +592,7 @@
 
       document.getElementById('c-amount').innerText = formatINR(payable);
       document.getElementById('c-total-payable').innerText = formatINR(payable);
+      document.getElementById('c-tip-amount').innerText = formatINR(payable);
       document.getElementById('c-date').innerText = d.date || '';
       document.getElementById('c-cust-name').innerText = d.customer || 'Customer';
       document.getElementById('c-reason').innerText = d.reason || 'Payment';
@@ -616,18 +614,18 @@
       document.getElementById('c-bank-acc').innerText = d.acc || '-';
       document.getElementById('c-bank-ifsc').innerText = (d.ifsc || '-').toUpperCase();
 
-      // Set UPI deep links
-      document.getElementById('btn-phonepe').href = buildUpiUrl('phonepe', d);
-      document.getElementById('btn-gpay').href = buildUpiUrl('gpay', d);
-      document.getElementById('btn-paytm').href = buildUpiUrl('paytm', d);
-      document.getElementById('btn-upi').href = buildUpiUrl('upi', d);
+      // App buttons: manual amount (includeAmount = false)
+      document.getElementById('btn-phonepe').href = buildUpiUrl('phonepe', d, false);
+      document.getElementById('btn-gpay').href = buildUpiUrl('gpay', d, false);
+      document.getElementById('btn-paytm').href = buildUpiUrl('paytm', d, false);
+      document.getElementById('btn-upi').href = buildUpiUrl('upi', d, false);
 
-      // Generate QR Code
+      // QR Code: auto-filled amount (includeAmount = true)
       const qrContainer = document.getElementById('qrcode');
       qrContainer.innerHTML = '';
       if (d.upi) {
         new QRCode(qrContainer, {
-          text: buildUpiUrl('upi', d),
+          text: buildUpiUrl('upi', d, true),
           width: 170,
           height: 170,
           colorDark: '#0f172a',
